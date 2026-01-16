@@ -1,0 +1,166 @@
+
+
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local Player = Players.LocalPlayer
+
+local HwidManager = {}
+
+
+function HwidManager:GetHWID()
+    local success, result = pcall(gethwid)
+    if success and result then
+        return tostring(result)
+    end
+    return tostring(Player.UserId)
+end
+
+function HwidManager:GetExecutorName()
+    local success, name = pcall(getexecutorname)
+    if success and name then
+        return name
+    end
+    return "Unknown"
+end
+
+-- Whitelist Data
+HwidManager.Whitelist = {
+    ["66343333626338323831343430366130356565353139393634316461333439643134383562353563393835393833666239623166363437306366623463363237"] = {enabled = true, expiresAt = os.time() + (90 * 24 * 60 * 60), note = "Whitelisted for 90 days"},
+    ["06972cc0-6633-11ee-8d4c-806e6f6e6963"] = {enabled = true, expiresAt = os.time() + (90 * 24 * 60 * 60), note = "this for memifyx"},
+    ["36979f40-f192-11ef-ba6c-806e6f6e6963"] = {enabled = true, expiresAt = os.time() + (90 * 24 * 60 * 60), note = "this is for gu3l_outsideee"},
+    ["ef7f22a6-d728-11f0-b9bd-806e6f6e6963"] = {enabled = true, expiresAt = os.time() + (90 * 24 * 60 * 60), note = "Whitelisted HWID"},
+    ["949f4007881a009f837af4cf6e7f33946836715c7c186ac660ba6a52c310fbb0"] = {enabled = true, expiresAt = os.time() + (90 * 24 * 60 * 60), note = "Whitelisted for 3 months"},
+    ["7ba79599ffd7d5cc51653b474b9aba0d7cef3d7ca521d23b50b4c2a37ee62e64"] = {enabled = true, expiresAt = os.time() + (90 * 24 * 60 * 60), note = "shelbywk"},
+    ["f6bcdb06bd2632c01cef99df9c288b64c539794b54a20f4168935305b0d2b176"] = {enabled = true, expiresAt = os.time() + (365 * 24 * 60 * 60), note = "Whitelisted HWID"},
+    ["89273f6b-7d4d-11f0-85c3-806e6f6e6963"] = {enabled = true, expiresAt = os.time() + (90 * 24 * 60 * 60), note = "tryme2006"},
+    ["9f12502c-7ce7-11f0-9df4-806e6f6e6963"] = {enabled = true, expiresAt = os.time() + (30 * 24 * 60 * 60), note = "1 Month Premium"},
+    ["05acec89e76b36736d1f8612313a95e8e554928180798c68b39c7423164ec1c8"] = {enabled = true, expiresAt = os.time() + (30 * 24 * 60 * 60), note = "ktro"},
+    ["88ae23d1-8020-11ee-abed-806e6f6e6963"] = {enabled = true, expiresAt = os.time() + (30 * 24 * 60 * 60), note = "1 Month Premium Whitelist"},
+}
+
+-- Ban List
+HwidManager.BanList = {}
+
+-- Settings
+HwidManager.WhitelistEnabled = false
+HwidManager.BanListEnabled = false
+
+function HwidManager:IsWhitelisted(hwid)
+    if not self.WhitelistEnabled then
+        return true
+    end
+    local entry = self.Whitelist[hwid]
+    if not entry or not entry.enabled then
+        return false
+    end
+    if entry.expiresAt and os.time() > entry.expiresAt then
+        return false
+    end
+    return true
+end
+
+function HwidManager:IsPremium(hwid)
+    local entry = self.Whitelist[hwid]
+    if not entry or not entry.enabled then
+        return false
+    end
+    if entry.expiresAt and os.time() > entry.expiresAt then
+        return false
+    end
+    return true
+end
+
+function HwidManager:GetPremiumNote(hwid)
+    local entry = self.Whitelist[hwid]
+    if entry then
+        return entry.note or "Premium User"
+    end
+    return nil
+end
+
+function HwidManager:GetWhitelistStatus(hwid)
+    local entry = self.Whitelist[hwid]
+    if not entry then
+        return "not_whitelisted"
+    end
+    if not entry.enabled then
+        return "disabled"
+    end
+    if entry.expiresAt and os.time() > entry.expiresAt then
+        return "expired"
+    end
+    return "active"
+end
+
+function HwidManager:GetExpirationTime(hwid)
+    local entry = self.Whitelist[hwid]
+    if entry and entry.expiresAt then
+        return entry.expiresAt
+    end
+    return nil
+end
+
+function HwidManager:IsBanned(hwid)
+    if not self.BanListEnabled then
+        return false
+    end
+    return self.BanList[hwid] ~= nil
+end
+
+function HwidManager:GetBanReason(hwid)
+    return self.BanList[hwid] or "No reason provided"
+end
+
+function HwidManager:AddToWhitelist(hwid, expirationDays, note)
+    local expiresAt = 9999999999
+    if expirationDays and expirationDays > 0 then
+        expiresAt = os.time() + (expirationDays * 24 * 60 * 60)
+    end
+    self.Whitelist[hwid] = {enabled = true, expiresAt = expiresAt, note = note or "Whitelisted"}
+    print("[Zlex Hub] Added HWID to whitelist: " .. hwid)
+end
+
+function HwidManager:RemoveFromWhitelist(hwid)
+    self.Whitelist[hwid] = nil
+    print("[Zlex Hub] Removed HWID from whitelist: " .. hwid)
+end
+
+function HwidManager:AddToBanList(hwid, reason)
+    self.BanList[hwid] = reason or "Unauthorized access"
+    print("[Zlex Hub] Added HWID to ban list: " .. hwid)
+end
+
+function HwidManager:RemoveFromBanList(hwid)
+    self.BanList[hwid] = nil
+    print("[Zlex Hub] Removed HWID from ban list: " .. hwid)
+end
+
+function HwidManager:CheckHwid(hwid)
+    if self:IsBanned(hwid) then
+        return false, "HWID is banned: " .. self:GetBanReason(hwid)
+    end
+    if self.WhitelistEnabled then
+        if not self:IsWhitelisted(hwid) then
+            local status = self:GetWhitelistStatus(hwid)
+            if status == "expired" then
+                return false, "Whitelist access has expired"
+            else
+                return false, "HWID is not whitelisted"
+            end
+        end
+    end
+    return true, "HWID check passed"
+end
+
+function HwidManager:GetDaysRemaining(hwid)
+    local entry = self.Whitelist[hwid]
+    if entry and entry.expiresAt then
+        local remaining = entry.expiresAt - os.time()
+        if remaining > 0 then
+            return math.floor(remaining / (24 * 60 * 60))
+        end
+    end
+    return 0
+end
+
+return HwidManager
